@@ -336,3 +336,32 @@ nav a:hover, nav a[aria-current] { color: var(--forest); background: #edf2e8; }
   .trainer-form { align-items: flex-end; }
   .keypad { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.pick-board { width: min(100%, 360px); gap: 8px; }
+.pick-board .toggle-piece, .pick-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 16vw, 72px);
+  aspect-ratio: 1;
+  border: 1px solid #cddacd;
+  border-radius: 12px;
+  background: var(--white);
+  font-size: clamp(25px, 7vw, 34px);
+}
+.pick-marker {
+  display: none;
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  place-items: center;
+  color: #fffefa;
+  background: var(--forest);
+  font-size: 13px;
+  font-weight: 900;
+}
+.pick-board [aria-pressed="true"] .pick-marker, .pick-selected .pick-marker { display: grid; }
+.pick-selected { border-color: var(--forest); background: #e6f4d8; }

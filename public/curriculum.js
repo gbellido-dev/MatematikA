@@ -533,6 +533,47 @@ function classify() {
   };
 }
 
+function touchApples() {
+  const count = random(1, 5);
+  const items = Array.from({ length: random(5, 7) }, () => '🍎');
+  const label = count === 1 ? 'manzana' : 'manzanas';
+  return {
+    input: 'pick', prompt: `Toca ${count} ${label}`, targetCount: count,
+    visual: { type: 'pick-objects', variant: 'apples', items, names: items.map((_, index) => `Manzana ${index + 1}`) },
+    correct: Array.from({ length: count }, (_, index) => index),
+    hint: 'Cuenta en voz alta al tocar cada manzana. Si te pasas, vuelve a tocar una para soltarla.',
+    explanation: `Cualquier grupo de ${count} ${label} vale.`,
+  };
+}
+
+function feedAnimals() {
+  const animals = shuffled([
+    ['🐱', 'gato'], ['🐰', 'conejo'], ['🦊', 'zorro'], ['🐻', 'oso'], ['🐭', 'ratón'],
+  ]).slice(0, random(2, 5));
+  return {
+    input: 'pick', prompt: 'Dale una manzana a cada animal',
+    visual: { type: 'pick-objects', variant: 'snacks', items: animals.map(([icon]) => icon),
+      names: animals.map(([, name]) => `Dar una manzana al ${name}`) },
+    correct: animals.map((_, index) => index),
+    hint: 'Toca cada animal que todavía no tenga manzana.',
+    explanation: `Hay ${animals.length} animales. Cada uno tiene su manzana.`,
+  };
+}
+
+function sortColors() {
+  const colors = [['verde', '🟢', '🟩'], ['morado', '🟣', '🟪'], ['naranja', '🟠', '🔶']];
+  const [target] = choose(colors);
+  const figures = shuffled(colors.flatMap(([color, ...items]) => items.map(icon => ({ icon, color }))));
+  return {
+    input: 'pick', prompt: `Toca todo lo que sea de color ${target}`,
+    visual: { type: 'pick-objects', variant: 'colors', items: figures.map(({ icon }) => icon),
+      names: figures.map(({ color }) => `Figura de color ${color}`) },
+    correct: figures.flatMap(({ color }, index) => color === target ? [index] : []),
+    hint: 'El círculo y el cuadrado o rombo pueden ser del mismo color.',
+    explanation: `Hay dos figuras de color ${target}.`,
+  };
+}
+
 export function answerMatches(exercise, response) {
   if (exercise.input === 'pattern') {
     const { size, palette } = exercise.visual;
@@ -540,6 +581,10 @@ export function answerMatches(exercise, response) {
       new Set(response.slice(0, size)).size >= 2 && response.slice(0, size).every((figure, index) => figure === response[index + size]);
   }
   if (exercise.input === 'pick') {
+    if (exercise.targetCount !== undefined) {
+      return Array.isArray(response) && response.length === exercise.targetCount && new Set(response).size === response.length &&
+        response.every(index => Number.isInteger(index) && index >= 0 && index < exercise.visual.items.length);
+    }
     return Array.isArray(response) && response.length === exercise.correct.length &&
       response.every((index, position) => index === exercise.correct[position]);
   }
@@ -635,6 +680,7 @@ export const courses = [{
   topics: [
     { id: 'infantil-numeros', image: 0, name: 'Mis primeros números', description: 'Cuenta manzanas y coloca fichas.',
       skills: [
+        { id: 'infantil-tocar-manzanas', name: 'Toca tantas manzanas', description: 'Elige una cantidad del 1 al 5 tocando las manzanas.', generate: touchApples, level: 0 },
         { id: 'infantil-contar-3', name: 'Contar hasta 3', description: 'Cuenta manzanas de una en una.', generate: () => countObjects(3), level: 0 },
         { id: 'infantil-contar-5', name: 'Contar hasta 5', description: 'Señala cada manzana para saber cuántas hay.', generate: () => countObjects(5), level: 0 },
         { id: 'infantil-contar-10', name: 'Contar hasta 10', description: 'Cuenta grupos de hasta diez manzanas.', generate: () => countObjects(10), level: 1 },
@@ -650,12 +696,14 @@ export const courses = [{
       ] },
     { id: 'infantil-operaciones', image: 1, name: 'Juntar y quitar', description: 'Resuelve pequeñas operaciones con dibujos.',
       skills: [
+        { id: 'infantil-merienda', name: 'Una merienda para cada animal', description: 'Reparte una manzana a cada animal.', generate: feedAnimals, level: 0 },
         { id: 'infantil-juntar', name: 'Juntar hasta 5', description: 'Cuenta las manzanas de las dos cestas.', generate: () => pictureOperation(false, 5), level: 0 },
         { id: 'infantil-quitar', name: 'Quitar hasta 5', description: 'Mira qué manzanas quedan.', generate: () => pictureOperation(true, 5), level: 1 },
         { id: 'infantil-juntar-10', name: 'Juntar hasta 10', description: 'Suma dos cestas de manzanas.', generate: pictureOperation, level: 2 },
       ] },
     { id: 'infantil-formas', image: 2, name: 'Formas y colores', description: 'Reconoce, encuentra y agrupa figuras.',
       skills: [
+        { id: 'infantil-colores', name: 'Agrupar por color', description: 'Toca las figuras de un color aunque tengan formas distintas.', generate: sortColors, level: 0 },
         { id: 'infantil-figuras', name: 'Reconocer figuras', description: 'Busca círculos, cuadrados y otras figuras.', generate: identifyShape, level: 0 },
         { id: 'infantil-clasificar', name: 'Encontrar las figuras iguales', description: 'Toca todas las figuras de la forma y el color pedidos.', generate: classify, level: 1 },
         { id: 'infantil-direcciones', name: 'Seguir flechas', description: 'Mira hacia dónde apunta cada flecha.', generate: directions, level: 1 },

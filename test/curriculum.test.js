@@ -88,3 +88,29 @@ test('entrenar un número lo mantiene fijo y conserva los resultados en el rango
     }
   }
 });
+
+test('los juegos táctiles de Infantil validan cantidad, reparto y color', () => {
+  const skillById = id => skills.find(skill => skill.id === id);
+  for (let sample = 0; sample < 20; sample++) {
+    const apples = skillById('infantil-tocar-manzanas').generate();
+    const available = apples.visual.items.length;
+    const target = apples.targetCount;
+    const lastApples = Array.from({ length: target }, (_, index) => available - target + index);
+    assert.ok(answerMatches(apples, lastApples));
+    assert.ok(!answerMatches(apples, lastApples.slice(1)));
+    assert.ok(!answerMatches(apples, [available, ...lastApples.slice(1)]));
+    if (target > 1) assert.ok(!answerMatches(apples, Array(target).fill(0)));
+
+    const snack = skillById('infantil-merienda').generate();
+    assert.ok(answerMatches(snack, snack.visual.items.map((_, index) => index)));
+    assert.ok(!answerMatches(snack, snack.correct.slice(1)));
+
+    const colors = skillById('infantil-colores').generate();
+    const wanted = colors.prompt.split(' ').at(-1);
+    const expected = colors.visual.names.flatMap((name, index) => name.endsWith(wanted) ? [index] : []);
+    assert.equal(expected.length, 2);
+    assert.notEqual(colors.visual.items[expected[0]], colors.visual.items[expected[1]]);
+    assert.ok(answerMatches(colors, expected));
+    assert.ok(!answerMatches(colors, colors.visual.names.flatMap((name, index) => name.endsWith(wanted) ? [] : [index]).slice(0, 2)));
+  }
+});

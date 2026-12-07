@@ -349,7 +349,7 @@ function visualMarkup(visual, response) {
     case 'pattern-builder':
       return visualMarkup({ type: 'sequence', items: response ?? [] });
     case 'pick-objects':
-      return visualMarkup({ type: 'sequence', items: visual.items });
+      return pickMarkup(visual, response ?? []);
     case 'blocks':
       return `<div class="place-blocks">
         <div class="tens-blocks" role="img" aria-label="${visual.tens} barras de diez">${'<i></i>'.repeat(visual.tens)}</div>
@@ -490,7 +490,10 @@ function backLink() {
 
 function responseText(question, response) {
   if (question.input === 'pattern') return response.join(' ');
-  if (question.input === 'pick') return response.length ? response.map(index => question.visual.names[index]).join(', ') : 'Ninguna';
+  if (question.input === 'pick') {
+    if (question.visual.variant === 'apples' || question.visual.variant === 'snacks') return pickCount(question.visual, response.length);
+    return response.length ? response.map(index => question.visual.names[index]).join(', ') : 'Ninguna';
+  }
   return response;
 }
 
@@ -500,6 +503,25 @@ function answerForm(content, help = '', disabled = false) {
     ${content}
     <button class="button secondary check-answer" type="submit"${disabled ? ' disabled' : ''}>Comprobar</button>
   </form>`;
+}
+
+function pickCount(visual, count) {
+  if (visual.variant === 'apples') return `${count} ${count === 1 ? 'manzana elegida' : 'manzanas elegidas'}`;
+  if (visual.variant === 'snacks') return `${count} de ${visual.items.length} animales con manzana`;
+  return `${count} ${count === 1 ? 'figura seleccionada' : 'figuras seleccionadas'}`;
+}
+
+function pickMarkup(visual, response = [], interactive = false) {
+  return `<div class="choice-row pick-board pick-${visual.variant ?? 'figures'}">
+    ${visual.items.map((item, index) => {
+      const selected = response.includes(index);
+      const marker = visual.variant === 'snacks' ? '🍎' : '✓';
+      const contents = `<span aria-hidden="true">${item}</span><span class="pick-marker" aria-hidden="true">${marker}</span>`;
+      return interactive ?
+        `<button class="answer toggle-piece" type="button" data-cell="${index}" aria-label="${visual.names[index]}" aria-pressed="${selected}">${contents}</button>` :
+        `<span class="pick-piece${selected ? ' pick-selected' : ''}" role="img" aria-label="${visual.names[index]}${selected ? ', seleccionado' : ''}">${contents}</span>`;
+    }).join('')}
+  </div>`;
 }
 
 function answerMarkup(question) {
@@ -533,9 +555,9 @@ function answerMarkup(question) {
       </div><p data-draft-count aria-live="polite">0 de ${visual.size * 2} figuras</p>`, 'Completa ambos grupos antes de comprobar.', true);
   }
   if (question.input === 'pick') {
-    return answerForm(`<div class="choice-row">
-      ${visual.items.map((item, index) => `<button class="answer toggle-piece" type="button" data-cell="${index}" aria-label="${visual.names[index]}" aria-pressed="false">${item}</button>`).join('')}
-      </div><p data-draft-count aria-live="polite">0 figuras seleccionadas</p>`);
+    const help = visual.variant === 'snacks' ? 'Toca un animal para darle su manzana.' : 'Toca un dibujo para elegirlo. Tócalo otra vez para desmarcarlo.';
+    return answerForm(`${pickMarkup(visual, [], true)}
+      <p data-draft-count aria-live="polite">${pickCount(visual, 0)}</p>`, help);
   }
   return `<div class="answers ${question.options.length < 4 ? 'answers-short' : ''}">${question.options.map((option, position) => `
     <button class="answer" data-option="${position}" type="button">${option}</button>`).join('')}</div>`;
@@ -697,7 +719,7 @@ function updateDraft(button, question) {
     button.setAttribute('aria-pressed', String(!on));
     const total = round.draft.length + (question.visual.fixed ?? 0);
     const count = question.input === 'frame' ? `${total} ${total === 1 ? 'ficha' : 'fichas'} en el tablero` :
-      `${total} ${total === 1 ? 'figura seleccionada' : 'figuras seleccionadas'}`;
+      pickCount(question.visual, total);
     main.querySelector('[data-draft-count]').textContent = count;
   } else if (button.hasAttribute('data-figure')) {
     const limit = question.visual.size * 2;
